@@ -1,0 +1,710 @@
+<!--
+  UI para demonstração do consumo da API.
+  Permitir CRUD, filtros e exportação de tarefas.
+-->
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskManager UI</title>
+  <style>
+    :root {
+      --bg-a: #f4f7fb;
+      --bg-b: #fff6ef;
+      --ink: #1f2937;
+      --muted: #526070;
+      --card: #ffffff;
+      --line: #d8e0ea;
+      --brand: #0d9488;
+      --brand-dark: #0b6f66;
+      --danger: #b42318;
+      --warn: #d97706;
+      --ok: #15803d;
+      --shadow: 0 10px 30px rgba(13, 148, 136, 0.15);
+      --radius: 14px;
+      --col-create: clamp(280px, 26vw, 340px);
+      --col-list-min: 760px;
+      --content-block-max: 1280px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: "Segoe UI", Tahoma, Verdana, sans-serif;
+      background:
+        radial-gradient(1200px 500px at 5% -10%, #d6f5ef 0%, transparent 60%),
+        radial-gradient(1000px 500px at 95% -15%, #fde2cf 0%, transparent 55%),
+        linear-gradient(140deg, var(--bg-a), var(--bg-b));
+      padding: 28px;
+    }
+
+    .shell {
+      max-width: var(--content-block-max);
+      margin: 0 auto;
+      display: grid;
+      gap: 18px;
+    }
+
+    .hero {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      animation: rise 320ms ease-out;
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: 1.7rem;
+      letter-spacing: 0.4px;
+    }
+
+    .hero p {
+      margin: 8px 0 0;
+      color: var(--muted);
+    }
+
+    .grid {
+      display: grid;
+      gap: 16px;
+      grid-template-columns: var(--col-create) minmax(var(--col-list-min), 1fr);
+      align-items: start;
+      width: 100%;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 5px 18px rgba(31, 41, 55, 0.06);
+    }
+
+    .filters {
+      width: 100%;
+    }
+
+    .create { grid-column: auto; min-width: 0; }
+    .list { grid-column: auto; min-width: 0; }
+
+    .create .field:not(.full) { grid-column: span 6; }
+
+    @media (max-width: 980px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .title {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      letter-spacing: 0.3px;
+    }
+
+    .row {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      margin-bottom: 10px;
+    }
+
+    .field { grid-column: span 3; }
+    .field.wide { grid-column: span 6; }
+    .field.full { grid-column: span 12; }
+
+    @media (max-width: 760px) {
+      .field, .field.wide { grid-column: span 12; }
+    }
+
+    label {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid #c6d1df;
+      border-radius: 10px;
+      padding: 10px 11px;
+      font: inherit;
+      color: var(--ink);
+      background: #fff;
+      outline: none;
+      transition: border-color 120ms ease;
+    }
+
+    textarea { min-height: 86px; resize: vertical; }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      align-items: center;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 13px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 100ms ease, opacity 120ms ease;
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-primary { background: var(--brand); color: white; }
+    .btn-primary:hover { background: var(--brand-dark); }
+    .btn-secondary { background: #e8eef7; color: #1f2937; }
+    .btn-light { background: #eef3f9; color: #1f2937; }
+    .btn-danger { background: #fee4e2; color: var(--danger); }
+
+    .status {
+      min-height: 24px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      margin-top: 8px;
+    }
+
+    .status.ok { color: var(--ok); }
+    .status.err { color: var(--danger); }
+
+    .table-wrap {
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 700px;
+      background: white;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 11px 10px;
+      border-bottom: 1px solid #edf2f8;
+      vertical-align: top;
+      font-size: 0.93rem;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: #f8fbff;
+      color: #30445a;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.35px;
+    }
+
+    .chip {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: #fff1e6;
+      color: #c2410c;
+    }
+
+    .chip.warn { background: #fef9c3; color: #a16207; }
+    .chip.done { background: #dcfce7; color: #166534; }
+    .chip.cancel { background: #fdeceb; color: #b42318; }
+
+    .row-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: nowrap;
+      white-space: nowrap;
+    }
+
+    .row-actions button {
+      padding: 8px 11px;
+    }
+
+    .pagination {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pagination .meta {
+      font-size: 0.88rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    @keyframes rise {
+      from { transform: translateY(8px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <section class="hero">
+      <h1>TaskManager</h1>
+      <p>UI para demonstrar criação, edição, exclusão, filtros, listagem e exportação (CSV, PDF, XLSX).</p>
+    </section>
+
+    <section class="panel filters">
+      <h2 class="title">Filtros e Exportação</h2>
+      <div class="row">
+        <div class="field">
+          <label for="fStatus">Status</label>
+          <select id="fStatus">
+            <option value="">Todos</option>
+            <option value="pendente">pendente</option>
+            <option value="em-andamento">em-andamento</option>
+            <option value="concluida">concluida</option>
+            <option value="cancelada">cancelada</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="fCategoria">Categoria</label>
+          <input id="fCategoria" placeholder="Ex.: Planos" />
+        </div>
+        <div class="field wide">
+          <label for="fBusca">Busca por título</label>
+          <input id="fBusca" placeholder="Digite parte do título" />
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn-primary" id="btnFiltrar">Filtrar</button>
+        <button class="btn-light" id="btnLimpar">Limpar</button>
+        <button class="btn-light" id="btnCsv">Exportar CSV</button>
+        <button class="btn-light" id="btnPdf">Exportar PDF</button>
+        <button class="btn-light" id="btnXlsx">Exportar XLSX</button>
+      </div>
+      <div id="statusMsgFilters" class="status"></div>
+    </section>
+
+    <div class="grid">
+      <section class="panel create">
+        <h2 class="title">Nova Tarefa</h2>
+        <div class="row">
+          <div class="field full">
+            <label for="titulo">Título</label>
+            <input id="titulo" placeholder="Título da tarefa" />
+          </div>
+          <div class="field full">
+            <label for="descricao">Descrição</label>
+            <textarea id="descricao" placeholder="Detalhes"></textarea>
+          </div>
+          <div class="field">
+            <label for="status">Status</label>
+            <select id="status">
+              <option value="pendente">pendente</option>
+              <option value="em-andamento">em-andamento</option>
+              <option value="concluida">concluida</option>
+              <option value="cancelada">cancelada</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="categoria">Categoria</label>
+            <input id="categoria" value="Planos" />
+          </div>
+          <div class="field">
+            <label for="prioridade">Prioridade</label>
+            <select id="prioridade">
+              <option value="baixa">baixa</option>
+              <option value="media" selected>media</option>
+              <option value="alta">alta</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="vencimento">Data vencimento</label>
+            <input id="vencimento" type="date" />
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn-primary" id="btnSalvar">Criar tarefa</button>
+          <button class="btn-secondary" id="btnCancelarEdicao" style="display:none;">Cancelar edicao</button>
+        </div>
+        <div id="statusMsgTask" class="status"></div>
+      </section>
+
+      <section class="panel list">
+        <h2 class="title">Lista de Tarefas</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Titulo</th>
+                <th>Status</th>
+                <th>Categoria</th>
+                <th>Prioridade</th>
+                <th>Vencimento</th>
+                <th>Acoes</th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <div class="actions">
+            <button class="btn-light" id="btnPrev">Pagina anterior</button>
+            <button class="btn-light" id="btnNext">Proxima pagina</button>
+          </div>
+          <div id="pageMeta" class="meta">Pagina 1</div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // URL base da API (se necessário ajustar conforme ambiente)
+    const API = "http://localhost:5299/api/v1";
+    // Quantidade de itens exibidos por página (deve estar alinhado com a API)
+    const PAGE_SIZE = 10;
+
+    const byId = (id) => document.getElementById(id);
+
+    // Estado atual da UI
+    let currentPage = 1;      // página atual da listagem
+    let totalItems = 0;       // total de itens retornados pela API (considerando filtros)
+    let lastItems = [];       // cache dos itens da última requisição
+    let editingTaskId = null; // ID da tarefa atualmente em edição
+
+    // Formatar data para padrão local
+    function formatDate(value) {
+      if (!value) return "";
+      if (/^\d{2}\/\d{2}\/\d{4}$/.test(value)) return value;
+      const d = new Date(value);
+      if (Number.isNaN(d.getTime())) return value;
+      return d.toLocaleDateString("pt-BR");
+    }
+
+    function formatInputDate(value) {
+      if (!value) return "";
+      const [y, m, d] = value.split("-");
+      return `${d}/${m}/${y}`;
+    }
+
+    function formatDateApi(value) {
+      if (!value) return "";
+      if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+      if (/^\d{2}\/\d{2}\/\d{4}$/.test(value)) {
+        const [d, m, y] = value.split("/");
+        return `${y}-${m}-${d}`;
+      }
+      const dt = new Date(value);
+      if (Number.isNaN(dt.getTime())) return "";
+      return dt.toISOString().slice(0, 10);
+    }
+
+    function statusChip(status) {
+      if (status === "concluida") return '<span class="chip done">concluida</span>';
+      if (status === "cancelada") return '<span class="chip cancel">cancelada</span>';
+      if (status === "em-andamento") return '<span class="chip warn">em-andamento</span>';
+      return '<span class="chip">pendente</span>';
+    }
+
+    function showTaskMessage(text, ok) {
+      const el = byId("statusMsgTask");
+      el.textContent = text || "";
+      el.className = `status ${ok ? "ok" : "err"}`;
+    }
+
+    function showFiltersMessage(text, ok) {
+      const el = byId("statusMsgFilters");
+      el.textContent = text || "";
+      el.className = `status ${ok ? "ok" : "err"}`;
+    }
+
+    function currentFilters() {
+      return {
+        status: byId("fStatus").value.trim(),
+        category: byId("fCategoria").value.trim(),
+        search: byId("fBusca").value.trim()
+      };
+    }
+
+    function buildQuery(pageValue = null) {
+      const p = new URLSearchParams();
+      const f = currentFilters();
+      if (f.status) p.set("status", f.status);
+      if (f.category) p.set("category", f.category);
+      if (f.search) p.set("search", f.search);
+      if (pageValue !== null) p.set("page", String(pageValue));
+      return p.toString();
+    }
+
+    function clearForm() {
+      byId("titulo").value = "";
+      byId("descricao").value = "";
+      byId("status").value = "pendente";
+      byId("categoria").value = "Planos";
+      byId("prioridade").value = "media";
+
+      const now = new Date();
+      now.setDate(now.getDate() + 7);
+      byId("vencimento").value = now.toISOString().slice(0, 10);
+    }
+
+    function enterCreateMode() {
+      editingTaskId = null;
+      byId("btnSalvar").textContent = "Criar tarefa";
+      byId("btnCancelarEdicao").style.display = "none";
+      clearForm();
+    }
+
+    // Preencher formulário com dados da tarefa e ajustar UI para modo de edição
+    function enterEditMode(task) {
+      editingTaskId = task.id;
+      byId("titulo").value = task.titulo || "";
+      byId("descricao").value = task.descricao || "";
+      byId("status").value = task.status || "pendente";
+      byId("categoria").value = task.categoria || "";
+      byId("prioridade").value = task.prioridade || "media";
+      byId("vencimento").value = formatDateApi(task.dataVencimento);
+      byId("btnSalvar").textContent = "Salvar edição";
+      byId("btnCancelarEdicao").style.display = "inline-block";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderPagination() {
+      const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+      byId("pageMeta").textContent = `Pagina ${currentPage} de ${totalPages} | Total: ${totalItems}`;
+      byId("btnPrev").disabled = currentPage <= 1;
+      byId("btnNext").disabled = currentPage >= totalPages;
+    }
+
+    async function parseError(response) {
+      try {
+        const body = await response.json();
+        return body?.mensagem || body?.message || `Erro HTTP ${response.status}`;
+      } catch {
+        return `Erro HTTP ${response.status}`;
+      }
+    }
+
+    // Buscar tarefas na API aplicando paginação e filtros
+    async function listar() {
+      const tbody = byId("tbody");
+      tbody.innerHTML = '<tr><td colspan="6">Carregando...</td></tr>';
+      const qs = buildQuery(currentPage);
+      const response = await fetch(`${API}/tasks?${qs}`);
+      if (!response.ok) {
+        const msg = await parseError(response);
+        tbody.innerHTML = `<tr><td colspan="6">${msg}</td></tr>`;
+        totalItems = 0;
+        renderPagination();
+        return;
+      }
+
+      const body = await response.json();
+      const itens = body?.itens || [];
+      lastItems = itens;
+      totalItems = body?.total ?? 0;
+      currentPage = body?.pagina ?? currentPage;
+      renderPagination();
+
+      if (!itens.length) {
+        tbody.innerHTML = '<tr><td colspan="6">Nenhuma tarefa encontrada.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = itens.map((t) => `
+        <tr>
+          <td><strong>${t.titulo}</strong><br><small>${t.descricao || ""}</small></td>
+          <td>${statusChip(t.status)}</td>
+          <td>${t.categoria || ""}</td>
+          <td>${t.prioridade || ""}</td>
+          <td>${formatDate(t.dataVencimento)}</td>
+          <td>
+            <div class="row-actions">
+              <button class="btn-secondary" data-action="edit" data-id="${t.id}">Editar</button>
+              <button class="btn-danger" data-action="delete" data-id="${t.id}">Excluir</button>
+            </div>
+          </td>
+        </tr>
+      `).join("");
+
+      tbody.querySelectorAll("button[data-id]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const task = lastItems.find((x) => x.id === btn.dataset.id);
+          if (!task) return;
+
+          if (btn.dataset.action === "edit") {
+            enterEditMode(task);
+            return;
+          }
+
+          if (!confirm("Excluir esta tarefa?")) return;
+          const del = await fetch(`${API}/tasks/${btn.dataset.id}`, { method: "DELETE" });
+          if (!del.ok) {
+            showTaskMessage(await parseError(del), false);
+            return;
+          }
+          showTaskMessage("Tarefa excluida com sucesso.", true);
+
+          if (editingTaskId === btn.dataset.id) {
+            enterCreateMode();
+          }
+
+          const totalPages = Math.max(1, Math.ceil((Math.max(totalItems - 1, 0)) / PAGE_SIZE));
+          if (currentPage > totalPages) {
+            currentPage = totalPages;
+          }
+          listar();
+        });
+      });
+    }
+
+    function extrairNomeArquivo(contentDisposition, fallback) {
+      if (!contentDisposition) return fallback;
+
+      const utf8Match = contentDisposition.match(/filename\*=UTF-8''([^;]+)/i);
+      if (utf8Match?.[1]) {
+        return decodeURIComponent(utf8Match[1]);
+      }
+
+      const quotedMatch = contentDisposition.match(/filename="([^"]+)"/i);
+      if (quotedMatch?.[1]) {
+        return quotedMatch[1];
+      }
+
+      const plainMatch = contentDisposition.match(/filename=([^;]+)/i);
+      if (plainMatch?.[1]) {
+        return plainMatch[1].trim();
+      }
+
+      return fallback;
+    }
+
+    // Criar ou atualizar uma tarefa com base no modo atual
+    async function salvar() {
+      const payload = {
+        titulo: byId("titulo").value.trim(),
+        descricao: byId("descricao").value.trim(),
+        status: byId("status").value,
+        categoria: byId("categoria").value.trim(),
+        prioridade: byId("prioridade").value,
+        dataVencimento: formatInputDate(byId("vencimento").value)
+      };
+
+      if (!payload.titulo || !payload.categoria || !payload.dataVencimento) {
+        showTaskMessage("Preencha titulo, categoria e data de vencimento.", false);
+        return;
+      }
+
+      const isEdit = Boolean(editingTaskId);
+      const url = isEdit ? `${API}/tasks/${editingTaskId}` : `${API}/tasks`;
+      const method = isEdit ? "PUT" : "POST";
+
+      const response = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        showTaskMessage(await parseError(response), false);
+        return;
+      }
+
+      if (isEdit) {
+        showTaskMessage("Tarefa atualizada com sucesso.", true);
+      } else {
+        showTaskMessage("Tarefa criada com sucesso.", true);
+      }
+
+      enterCreateMode();
+      listar();
+    }
+
+    // Realizar exportação de tarefas no formato informado (csv, pdf, xlsx)
+    async function exportar(formato) {
+      const qs = buildQuery(null);
+      const suffix = qs ? `?${qs}` : "";
+      const url = `${API}/tasks/export/${formato}${suffix}`;
+
+      const response = await fetch(url);
+      if (!response.ok) {
+        showFiltersMessage(await parseError(response), false);
+        return;
+      }
+
+      const blob = await response.blob();
+      const ext = formato === "xlsx" ? "xlsx" : formato;
+      const fallback = `tarefas.${ext}`;
+      const nomeArquivo = extrairNomeArquivo(response.headers.get("content-disposition"), fallback);
+      const objectUrl = URL.createObjectURL(blob);
+
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = nomeArquivo;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(objectUrl);
+
+      showFiltersMessage(`Exportação ${formato.toUpperCase()} concluída com sucesso.`, true);
+    }
+
+    byId("btnSalvar").addEventListener("click", salvar);
+    byId("btnCancelarEdicao").addEventListener("click", () => {
+      enterCreateMode();
+      showTaskMessage("Edição cancelada.", true);
+    });
+
+    byId("btnFiltrar").addEventListener("click", async () => {
+      currentPage = 1;
+      await listar();
+      showFiltersMessage(`Filtro aplicado. ${totalItems} tarefa(s) encontrada(s).`, true);
+    });
+
+    byId("btnLimpar").addEventListener("click", async () => {
+      byId("fStatus").value = "";
+      byId("fCategoria").value = "";
+      byId("fBusca").value = "";
+      currentPage = 1;
+      await listar();
+      showFiltersMessage("Filtros limpos com sucesso.", true);
+    });
+
+    byId("btnCsv").addEventListener("click", () => exportar("csv"));
+    byId("btnPdf").addEventListener("click", () => exportar("pdf"));
+    byId("btnXlsx").addEventListener("click", () => exportar("xlsx"));
+
+    byId("btnPrev").addEventListener("click", () => {
+      if (currentPage <= 1) return;
+      currentPage--;
+      listar();
+    });
+
+    byId("btnNext").addEventListener("click", () => {
+      const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+      if (currentPage >= totalPages) return;
+      currentPage++;
+      listar();
+    });
+
+    enterCreateMode();
+
+    listar();
+  </script>
+</body>
+</html>

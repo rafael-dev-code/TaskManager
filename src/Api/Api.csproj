@@ -1,0 +1,39 @@
+﻿<!--
+  Arquivo de configuração do projeto da API.
+
+  Define:
+  - Target framework (.NET 8)
+  - Dependências externas (packages NuGet)
+  - Referências aos projetos da solução (Application, Infra, Bootstrapper)
+
+  Responsável por configurar o build e as dependências da camada de apresentação da aplicação.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Asp.Versioning.Mvc" Version="8.1.1" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="8.0.11" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.11">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Camada de aplicação (casos de uso) -->
+    <ProjectReference Include="..\Application\Application.csproj" />
+    <!-- Camada de infraestrutura (acesso a dados, integrações externas) -->
+    <ProjectReference Include="..\Infra\Infra.csproj" />
+    <!-- Configuração de injeção de dependência -->
+    <ProjectReference Include="..\Bootstrapper\Bootstrapper.csproj" />
+  </ItemGroup>
+
+</Project>
+

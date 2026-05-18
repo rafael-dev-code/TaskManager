@@ -1,0 +1,20 @@
+﻿<!-- 
+Responsável por agrupar e expor a configuração de injeção de dependência da aplicação,
+fazendo a ligação entre as camadas Application e Infra.
+Atuar como ponto central de bootstrap, permitindo que a API
+registre todas as dependências de forma organizada e desacoplada.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Application\Application.csproj" />
+    <ProjectReference Include="..\Infra\Infra.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

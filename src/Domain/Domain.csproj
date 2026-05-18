@@ -1,0 +1,12 @@
+﻿<!-- Define o projeto de domínio, incluindo o framework alvo, configurações de compilação 
+     e dependências base da camada Domain. -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>
+
